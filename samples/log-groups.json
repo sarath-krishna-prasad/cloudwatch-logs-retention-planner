@@ -1,0 +1,56 @@
+{
+ "logGroups": [
+  {
+   "logGroupName": "/aws/eks/prod-shop/cluster",
+   "creationTime": 1767225600000,
+   "storedBytes": 440234147840,
+   "retentionInDays": 365
+  },
+  {
+   "logGroupName": "/aws/eks/prod-payments/cluster",
+   "creationTime": 1767225600000,
+   "storedBytes": 279172874240,
+   "retentionInDays": 731
+  },
+  {
+   "logGroupName": "/aws/eks/dev-shop/cluster",
+   "creationTime": 1767225600000,
+   "storedBytes": 102005473280
+  },
+  {
+   "logGroupName": "/aws/containerinsights/prod-shop/application",
+   "creationTime": 1767225600000,
+   "storedBytes": 880468295680,
+   "retentionInDays": 30
+  },
+  {
+   "logGroupName": "/aws/containerinsights/prod-shop/performance",
+   "creationTime": 1767225600000,
+   "storedBytes": 322122547200,
+   "retentionInDays": 14
+  },
+  {
+   "logGroupName": "/aws/containerinsights/dev-shop/application",
+   "creationTime": 1767225600000,
+   "storedBytes": 128849018880,
+   "retentionInDays": 7
+  },
+  {
+   "logGroupName": "/aws/lambda/thumbnailer",
+   "creationTime": 1767225600000,
+   "storedBytes": 12884901888,
+   "retentionInDays": 14
+  },
+  {
+   "logGroupName": "/aws/lambda/legacy-cron",
+   "creationTime": 1767225600000,
+   "storedBytes": 42949672960
+  },
+  {
+   "logGroupName": "/security/cloudtrail-org",
+   "creationTime": 1767225600000,
+   "storedBytes": 966367641600,
+   "retentionInDays": 2557
+  }
+ ]
+}

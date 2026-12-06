@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Terraform working files and state
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+
+# Real describe-log-groups exports stay out of this repo. Only samples/ is fake data.
+/exports/
+/log-groups.json
+/policies.json
+*.local.json
+
+.env

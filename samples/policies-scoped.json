@@ -1,0 +1,30 @@
+[
+ {
+  "name": "eks-prod-cp-2y",
+  "prefix": "/aws/eks/prod-",
+  "retentionInDays": 731,
+  "enforcementMode": "RETROACTIVE",
+  "createdAtMs": 1794268800000
+ },
+ {
+  "name": "eks-dev-cp-30d",
+  "prefix": "/aws/eks/dev-",
+  "retentionInDays": 30,
+  "enforcementMode": "RETROACTIVE",
+  "createdAtMs": 1794268800000
+ },
+ {
+  "name": "ci-prod-90d",
+  "prefix": "/aws/containerinsights/prod-",
+  "retentionInDays": 90,
+  "enforcementMode": "NEW_ONLY",
+  "createdAtMs": 1794268800000
+ },
+ {
+  "name": "security-never",
+  "prefix": "/security",
+  "retentionInDays": "NEVER_EXPIRE",
+  "enforcementMode": "RETROACTIVE",
+  "createdAtMs": 1794268800000
+ }
+]

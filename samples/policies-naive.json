@@ -1,0 +1,30 @@
+[
+ {
+  "name": "account-baseline-90d",
+  "prefix": "",
+  "retentionInDays": 90,
+  "enforcementMode": "RETROACTIVE",
+  "createdAtMs": 1794268800000
+ },
+ {
+  "name": "security-1y",
+  "prefix": "/security",
+  "retentionInDays": 365,
+  "enforcementMode": "RETROACTIVE",
+  "createdAtMs": 1794268800000
+ },
+ {
+  "name": "lambda-30d",
+  "prefix": "/aws/lambda",
+  "retentionInDays": 30,
+  "enforcementMode": "RETROACTIVE",
+  "createdAtMs": 1794268800000
+ },
+ {
+  "name": "dev-14d",
+  "prefix": "/aws/containerinsights/dev-",
+  "retentionInDays": 14,
+  "enforcementMode": "RETROACTIVE",
+  "createdAtMs": 1794268800000
+ }
+]
