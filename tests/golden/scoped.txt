@@ -1,0 +1,16 @@
+log group                                        own     eff  change       GiB  winner
+/aws/eks/prod-shop/cluster                      365d    731d  longer     410.0  eks-prod-cp-2y
+/aws/eks/prod-payments/cluster                  731d    731d  same       260.0  eks-prod-cp-2y
+/aws/eks/dev-shop/cluster                      never     30d  SHORTER     95.0  eks-dev-cp-30d
+/aws/containerinsights/prod-shop/application     30d     30d  same       820.0  (log group setting)
+/aws/containerinsights/prod-shop/performance     14d     14d  same       300.0  (log group setting)
+/aws/containerinsights/dev-shop/application       7d      7d  same       120.0  (log group setting)
+/aws/lambda/thumbnailer                          14d     14d  same        12.0  (log group setting)
+/aws/lambda/legacy-cron                        never   never  same        40.0  (log group setting)
+/security/cloudtrail-org                       2557d   never  longer     900.0  security-never
+
+matched groups getting SHORTER retention: 1 (history older than the new value will be deleted)
+  - /aws/eks/dev-shop/cluster: never -> 30d, 95.0 GiB stored
+matched groups getting LONGER retention:  2 (storage you were not paying for before)
+  - /aws/eks/prod-shop/cluster: 365d -> 731d
+  - /security/cloudtrail-org: 2557d -> never

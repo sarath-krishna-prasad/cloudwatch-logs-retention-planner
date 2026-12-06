@@ -1,0 +1,27 @@
+log group                                        own     eff  change       GiB  winner
+/aws/eks/prod-shop/cluster                      365d     90d  SHORTER    410.0  account-baseline-90d
+/aws/eks/prod-payments/cluster                  731d     90d  SHORTER    260.0  account-baseline-90d
+/aws/eks/dev-shop/cluster                      never     90d  SHORTER     95.0  account-baseline-90d
+/aws/containerinsights/prod-shop/application     30d     90d  longer     820.0  account-baseline-90d
+/aws/containerinsights/prod-shop/performance     14d     90d  longer     300.0  account-baseline-90d
+/aws/containerinsights/dev-shop/application       7d     90d  longer     120.0  account-baseline-90d
+/aws/lambda/thumbnailer                          14d     90d  longer      12.0  account-baseline-90d
+/aws/lambda/legacy-cron                        never     90d  SHORTER     40.0  account-baseline-90d
+/security/cloudtrail-org                       2557d    365d  SHORTER    900.0  security-1y
+
+matched groups getting SHORTER retention: 5 (history older than the new value will be deleted)
+  - /aws/eks/prod-shop/cluster: 365d -> 90d, 410.0 GiB stored
+  - /aws/eks/prod-payments/cluster: 731d -> 90d, 260.0 GiB stored
+  - /aws/eks/dev-shop/cluster: never -> 90d, 95.0 GiB stored
+  - /aws/lambda/legacy-cron: never -> 90d, 40.0 GiB stored
+  - /security/cloudtrail-org: 2557d -> 365d, 900.0 GiB stored
+matched groups getting LONGER retention:  4 (storage you were not paying for before)
+  - /aws/containerinsights/prod-shop/application: 30d -> 90d
+  - /aws/containerinsights/prod-shop/performance: 14d -> 90d
+  - /aws/containerinsights/dev-shop/application: 7d -> 90d
+  - /aws/lambda/thumbnailer: 14d -> 90d
+
+warnings:
+  ! dev-14d: 14 is not an allowed value (min 30, fixed set)
+  ! lambda-30d (30d) can never win: account-baseline-90d covers the same groups with 90d
+  ! dev-14d (14d) can never win: account-baseline-90d covers the same groups with 90d
