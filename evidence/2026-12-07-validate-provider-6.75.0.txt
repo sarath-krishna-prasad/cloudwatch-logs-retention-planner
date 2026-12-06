@@ -1,0 +1,11 @@
+# Run on 2026-12-07 IST on my Linux box with Terraform v1.17.1. Command: tf/validate/validate.sh 6.75.0
+
+provider hashicorp/aws 6.75.0
+$ terraform validate
+
+Error: expected policy_type to be one of ["DATA_PROTECTION_POLICY" "SUBSCRIPTION_FILTER_POLICY" "FIELD_INDEX_POLICY" "TRANSFORMER_POLICY" "METRIC_EXTRACTION_POLICY"], got RETENTION_POLICY
+
+  with aws_cloudwatch_log_account_policy.eks_prod_audit,
+  on main.tf line 19, in resource "aws_cloudwatch_log_account_policy" "eks_prod_audit":
+  19:   policy_type = "RETENTION_POLICY"
+(exit 1)

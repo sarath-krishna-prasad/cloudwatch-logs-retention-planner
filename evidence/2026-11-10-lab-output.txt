@@ -1,0 +1,140 @@
+# Test output for my CloudWatch account-level log retention write-up
+# Run on my Linux box, 2026-11-10 14:38 IST. No AWS account was used. No real AWS API calls.
+# Tools: Terraform v1.17.1, hashicorp/aws provider 6.72.0 (latest release, 2026-11-04), python 3.13.5, botocore 1.43.127
+
+## Test 1: does the Terraform AWS provider accept RETENTION_POLICY today?
+$ cat lab/tf-validate/main.tf (resource excerpt)
+resource "aws_cloudwatch_log_account_policy" "eks_prod_audit" {
+  policy_name = "eks-prod-control-plane-365d"
+  policy_type = "RETENTION_POLICY"
+  policy_document = jsonencode({
+    retentionInDays = 365
+    enforcementMode = "RETROACTIVE"
+  })
+  selection_criteria = "LogGroupNamePrefix=\"/aws/eks/prod-\""
+}
+$ terraform validate
+
+Error: expected policy_type to be one of ["DATA_PROTECTION_POLICY" "SUBSCRIPTION_FILTER_POLICY" "FIELD_INDEX_POLICY" "TRANSFORMER_POLICY" "METRIC_EXTRACTION_POLICY"], got RETENTION_POLICY
+
+  with aws_cloudwatch_log_account_policy.eks_prod_audit,
+  on main.tf line 18, in resource "aws_cloudwatch_log_account_policy" "eks_prod_audit":
+  18:   policy_type = "RETENTION_POLICY"
+
+(exit 1)
+Upstream tracking issue: hashicorp/terraform-provider-aws#50870 (opened 2026-11-10 07:49 UTC, open, needs-triage)
+
+## Test 2: SDK model shapes (botocore Stubber, no network)
+put_account_policy dryRun shape OK: {'totalMatchedLogGroups': 0}
+delete_account_policy dryRun shape OK
+bad dryRun type rejected locally: Invalid type for parameter dryRun, value: yes, type: <class 'str'>, valid types: <class 'bool'>
+botocore 1.43.127
+
+## Test 3: Terraform drift against an EMULATED Logs endpoint
+# lab/tf-drift/fake_logs.py emulates ONLY the documented DescribeLogGroups behaviour:
+# when an account retention policy applies, retentionInDays shows the policy value and
+# retentionPolicyName is set; for NEVER_EXPIRE, retentionInDays is omitted. Not real AWS.
+$ terraform plan  (log groups created at 7d and 365d, no account policy)
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+
+# emulate an all-account 90-day policy
+$ terraform plan -detailed-exitcode   -> exit 2
+Terraform will perform the following actions:
+
+  # aws_cloudwatch_log_group.dev_app will be updated in-place
+  ~ resource "aws_cloudwatch_log_group" "dev_app" {
+        id                          = "/aws/containerinsights/dev-shop/application"
+        name                        = "/aws/containerinsights/dev-shop/application"
+      ~ retention_in_days           = 90 -> 7
+        tags                        = {}
+        # (8 unchanged attributes hidden)
+    }
+
+  # aws_cloudwatch_log_group.prod_cp will be updated in-place
+  ~ resource "aws_cloudwatch_log_group" "prod_cp" {
+        id                          = "/aws/eks/prod-shop/cluster"
+        name                        = "/aws/eks/prod-shop/cluster"
+      ~ retention_in_days           = 90 -> 365
+        tags                        = {}
+        # (8 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 2 to change, 0 to destroy.
+$ terraform apply -auto-approve
+Apply complete! Resources: 0 added, 2 changed, 0 destroyed.
+$ terraform plan  (again, after apply)
+      ~ retention_in_days           = 90 -> 7
+      ~ retention_in_days           = 90 -> 365
+Plan: 0 to add, 2 to change, 0 to destroy.
+
+# emulate a NEVER_EXPIRE policy on /aws/eks/
+  # aws_cloudwatch_log_group.prod_cp will be updated in-place
+      ~ retention_in_days           = 0 -> 365
+        # (8 unchanged attributes hidden)
+Plan: 0 to add, 1 to change, 0 to destroy.
+
+# workarounds: omit retention_in_days on dev_app, ignore_changes on prod_cp
+  name              = "/aws/containerinsights/dev-shop/application"
+  # retention_in_days omitted: let the account policy own it
+}
+
+# A prod cluster's control plane log group, kept for a year
+--
+  retention_in_days = 365
+  lifecycle { ignore_changes = [retention_in_days] }
+}
+  # aws_cloudwatch_log_group.dev_app will be updated in-place
+      ~ retention_in_days           = 90 -> 0
+        # (8 unchanged attributes hidden)
+Plan: 0 to add, 1 to change, 0 to destroy.
+
+## Test 4: offline what-if planner on SAMPLE data (fabricated account; names and sizes made up)
+$ python3 retention_plan.py sample-describe-log-groups.json policies-naive.json
+log group                                        own     eff  change       GiB  winner
+/aws/eks/prod-shop/cluster                      365d     90d  SHORTER    410.0  account-baseline-90d
+/aws/eks/prod-payments/cluster                  731d     90d  SHORTER    260.0  account-baseline-90d
+/aws/eks/dev-shop/cluster                      never     90d  SHORTER     95.0  account-baseline-90d
+/aws/containerinsights/prod-shop/application     30d     90d  longer     820.0  account-baseline-90d
+/aws/containerinsights/prod-shop/performance     14d     90d  longer     300.0  account-baseline-90d
+/aws/containerinsights/dev-shop/application       7d     90d  longer     120.0  account-baseline-90d
+/aws/lambda/thumbnailer                          14d     90d  longer      12.0  account-baseline-90d
+/aws/lambda/legacy-cron                        never     90d  SHORTER     40.0  account-baseline-90d
+/security/cloudtrail-org                       2557d    365d  SHORTER    900.0  security-1y
+
+matched groups getting SHORTER retention: 5 (history older than the new value will be deleted)
+  - /aws/eks/prod-shop/cluster: 365d -> 90d, 410.0 GiB stored
+  - /aws/eks/prod-payments/cluster: 731d -> 90d, 260.0 GiB stored
+  - /aws/eks/dev-shop/cluster: never -> 90d, 95.0 GiB stored
+  - /aws/lambda/legacy-cron: never -> 90d, 40.0 GiB stored
+  - /security/cloudtrail-org: 2557d -> 365d, 900.0 GiB stored
+matched groups getting LONGER retention:  4 (storage you were not paying for before)
+  - /aws/containerinsights/prod-shop/application: 30d -> 90d
+  - /aws/containerinsights/prod-shop/performance: 14d -> 90d
+  - /aws/containerinsights/dev-shop/application: 7d -> 90d
+  - /aws/lambda/thumbnailer: 14d -> 90d
+
+warnings:
+  ! dev-14d: 14 is not an allowed value (min 30, fixed set)
+  ! lambda-30d (30d) can never win: account-baseline-90d covers the same groups with 90d
+  ! dev-14d (14d) can never win: account-baseline-90d covers the same groups with 90d
+(exit 1)
+
+$ python3 retention_plan.py sample-describe-log-groups.json policies-scoped.json
+log group                                        own     eff  change       GiB  winner
+/aws/eks/prod-shop/cluster                      365d    731d  longer     410.0  eks-prod-cp-2y
+/aws/eks/prod-payments/cluster                  731d    731d  same       260.0  eks-prod-cp-2y
+/aws/eks/dev-shop/cluster                      never     30d  SHORTER     95.0  eks-dev-cp-30d
+/aws/containerinsights/prod-shop/application     30d     30d  same       820.0  (log group setting)
+/aws/containerinsights/prod-shop/performance     14d     14d  same       300.0  (log group setting)
+/aws/containerinsights/dev-shop/application       7d      7d  same       120.0  (log group setting)
+/aws/lambda/thumbnailer                          14d     14d  same        12.0  (log group setting)
+/aws/lambda/legacy-cron                        never   never  same        40.0  (log group setting)
+/security/cloudtrail-org                       2557d   never  longer     900.0  security-never
+
+matched groups getting SHORTER retention: 1 (history older than the new value will be deleted)
+  - /aws/eks/dev-shop/cluster: never -> 30d, 95.0 GiB stored
+matched groups getting LONGER retention:  2 (storage you were not paying for before)
+  - /aws/eks/prod-shop/cluster: 365d -> 731d
+  - /security/cloudtrail-org: 2557d -> never
+(exit 1)

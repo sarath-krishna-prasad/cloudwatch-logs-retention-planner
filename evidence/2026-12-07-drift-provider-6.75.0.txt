@@ -1,0 +1,36 @@
+# Terraform drift lab, run on 2026-12-07 IST on my Linux box with Terraform v1.17.1.
+# Command: tf/drift/run.sh 6.75.0   (Logs API stand-in, no AWS account, no AWS call)
+
+provider hashicorp/aws 6.75.0, Logs API stand-in on 127.0.0.1:38615
+
+### create log groups at 7 and 365 days, no account policy
+Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+No changes. Your infrastructure matches the configuration.
+(plan exit code 0: 0 clean, 2 changes)
+
+### emulate an all-account 90 day policy
+      ~ retention_in_days           = 90 -> 7
+      ~ retention_in_days           = 90 -> 365
+Plan: 0 to add, 2 to change, 0 to destroy.
+(plan exit code 2: 0 clean, 2 changes)
+
+### apply that plan, then plan again
+Apply complete! Resources: 0 added, 2 changed, 0 destroyed.
+      ~ retention_in_days           = 90 -> 7
+      ~ retention_in_days           = 90 -> 365
+Plan: 0 to add, 2 to change, 0 to destroy.
+(plan exit code 2: 0 clean, 2 changes)
+
+### emulate a NEVER_EXPIRE policy on /aws/eks/
+      ~ retention_in_days           = 0 -> 365
+Plan: 0 to add, 1 to change, 0 to destroy.
+(plan exit code 2: 0 clean, 2 changes)
+
+### all-account 90 day policy again, retention_in_days left out on dev_app, ignore_changes on prod_cp
+      ~ retention_in_days           = 90 -> 0
+Plan: 0 to add, 1 to change, 0 to destroy.
+(plan exit code 2: 0 clean, 2 changes)
+
+### ignore_changes = [retention_in_days] on both groups
+No changes. Your infrastructure matches the configuration.
+(plan exit code 0: 0 clean, 2 changes)
